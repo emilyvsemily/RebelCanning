@@ -14,7 +14,7 @@ const ACID = ['vinegar', 'lemon', 'salt'];
 export const AWARDS = [
   {
     id: 'baron', icon: '👑', name: 'Botulism Baron', how: 'Fastest explosion',
-    score: (j) => -j.popDays, stat: (j) => `popped in ${j.popDays.toFixed(1)} days`, need: 1,
+    score: (j) => -j.popDays, stat: (j) => `popped in ${j.popDays.toFixed(1)} days`, need: 1, inlineStat: false,
   },
   {
     id: 'plague', icon: '☣️', name: 'Plague Doctor', how: 'Highest cursed score',
@@ -57,7 +57,7 @@ export const AWARDS = [
   },
   {
     id: 'turtle', icon: '🐢', name: 'Slow Cooker', how: 'Took the longest to blow',
-    score: (j) => j.popDays, stat: (j) => `held out ${j.popDays.toFixed(1)} days`,
+    score: (j) => j.popDays, stat: (j) => `held out ${j.popDays.toFixed(1)} days`, inlineStat: false,
   },
 ];
 

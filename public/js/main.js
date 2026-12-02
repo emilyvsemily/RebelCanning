@@ -456,31 +456,37 @@ function onBoom(j) {
 function renderShame() {
   const boomed = leaderboard();
   const aw = awards();
-  $('#awards').innerHTML =
-    aw.list
-      .map(({ award: a, jar, stat }) =>
-        jar
-          ? `<li${mine.has(jar.id) ? ' class="me"' : ''}><span class="ic">${a.icon}</span><div><b>${esc(a.name)}</b>
-              <div class="who">“${esc(jar.recipe)}” by ${esc(jar.player)}</div><div class="meta">${esc(stat)}</div></div></li>`
-          : `<li class="open"><span class="ic">${a.icon}</span><div><b>${esc(a.name)}</b><div class="meta">Unclaimed: ${esc(a.how.toLowerCase())}</div></div></li>`,
-      )
-      .join('') +
-    (aw.serial
-      ? `<li><span class="ic">${SERIAL.icon}</span><div><b>${SERIAL.name}</b><div class="who">${esc(aw.serial.player)}</div><div class="meta">${aw.serial.n} jars on the shelf</div></div></li>`
-      : '');
+  // Each popped jar's awards, shown as chips on its card.
+  const chips = new Map();
+  const give = (id, html) => {
+    if (!chips.has(id)) chips.set(id, []);
+    chips.get(id).push(html);
+  };
+  const chip = (a, stat) =>
+    `<span class="aw" title="${esc(a.how)}"><i>${a.icon}</i><b>${esc(a.name)}</b>${stat ? `<em>${esc(stat)}</em>` : ''}</span>`;
+  for (const { award: a, jar, stat } of aw.list) if (jar) give(jar.id, chip(a, a.inlineStat === false ? '' : stat));
+  // Serial Canner is a player award: it rides on that player's best-ranked popped jar.
+  const serialJar = aw.serial && boomed.find((j) => j.player === aw.serial.player);
+  if (serialJar) give(serialJar.id, chip(SERIAL, `${aw.serial.n} jars on the shelf`));
+
   $('#shame').innerHTML = boomed.length
     ? boomed
         .map(
           (j, i) => `<li class="${i === 0 ? 'gold' : ''}${mine.has(j.id) ? ' me' : ''}">
         <span class="rk">#${i + 1}</span>
         <div>
-          <b>${esc(j.recipe)}</b> <small>by ${esc(j.player)}</small> <span class="badges">${badgesFor(j.id)}</span>
+          <b>${esc(j.recipe)}</b> <small>by ${esc(j.player)}</small>
           <div class="meta">Popped in ${j.popDays.toFixed(1)} days · cursed score ${j.cursed}</div>
+          ${chips.has(j.id) ? `<div class="awards-in">${chips.get(j.id).join('')}</div>` : ''}
           ${j.combos?.length ? `<div class="combos">${j.combos.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
         </div></li>`,
         )
         .join('')
     : '<li class="none">Nothing has blown yet. Give it a day or two.</li>';
+  const open = aw.list.filter((x) => !x.jar);
+  $('#grabs').innerHTML = boomed.length && open.length
+    ? `<b>Up for grabs:</b> ${open.map(({ award: a }) => `<span title="${esc(a.how)}">${a.icon} ${esc(a.name)}</span>`).join(' · ')}`
+    : '';
   const cooking = jars.size - boomed.length;
   $('#cooking').textContent = cooking ? `${cooking} jar${cooking > 1 ? 's' : ''} still fermenting under the lamps` : '';
 }
