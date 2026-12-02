@@ -324,3 +324,20 @@ dialog input {
 @media (max-width: 760px) {
   .shake-btn { top: 8px; bottom: auto; left: 8px; max-width: calc(100% - 196px); padding: 6px 10px; font-size: 12px; white-space: normal; text-align: left; }
 }
+
+/* awards */
+.awards { list-style: none; margin: 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.awards li { display: flex; gap: 10px; align-items: flex-start; background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+.awards li.me { outline: 2px dashed var(--accent); outline-offset: 1px; }
+.awards li.open { opacity: .55; border-style: dashed; }
+.awards .ic { font-size: 22px; line-height: 1; width: 26px; text-align: center; flex: none; }
+.awards b { font-family: Bungee, sans-serif; font-weight: 400; font-size: 13px; color: #ffcf3a; }
+.awards li.open b { color: var(--muted); }
+.awards .who { margin-top: 1px; }
+.awards .meta { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.shame h2 + .sub + .awards + h2 { margin-top: 4px; }
+.badges { font-style: normal; }
+.badges i { font-style: normal; cursor: help; }
+.label .badges { display: block; font-size: 14px; line-height: 1; min-height: 0; margin-bottom: 2px; }
+.label .badges:empty { display: none; }
+.shame li .badges { font-size: 13px; white-space: nowrap; }

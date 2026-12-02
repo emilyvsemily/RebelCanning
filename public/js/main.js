@@ -1,5 +1,6 @@
 import { suggestName } from './names.js';
 import * as shaker from './shake.js';
+import { computeAwards, SERIAL } from './awards.js';
 import { INGREDIENTS, BY_ID, CATS, colorOf } from './ingredients.js';
 import { SPRITES } from './sprites.js';
 import { loadSprites, renderThumb } from './render.js';
@@ -283,7 +284,7 @@ function connect() {
     const j = JSON.parse(e.data);
     const isNew = !jars.has(j.id);
     jars.set(j.id, j);
-    renderShelf();
+    renderShelf(); // also refreshes awards (Serial Canner counts live jars)
     const justMine = pendingSeal && pendingSeal.player === j.player && pendingSeal.recipe === j.recipe;
     if (isNew && !mine.has(j.id) && !justMine) toast(`${j.player} shelved “${j.recipe}”`);
   });
@@ -314,6 +315,26 @@ function leaderboard() {
 }
 const championId = () => leaderboard()[0]?.id;
 
+// Award icons for one jar (the crown already marks the Baron on the shelf, so skip it there).
+let awardsCache = null;
+function awards() {
+  return (awardsCache ||= computeAwards([...jars.values()]));
+}
+function badgesFor(id, { withBaron = false } = {}) {
+  return (awards().byJar.get(id) || [])
+    .filter((a) => withBaron || a.id !== 'baron')
+    .map((a) => `<i title="${esc(a.name)}: ${esc(a.how)}">${a.icon}</i>`)
+    .join('');
+}
+// Awards can change hands on any explosion; refresh badges in place without redrawing jars.
+function refreshBadges() {
+  awardsCache = null;
+  document.querySelectorAll('#shelfGrid .cell').forEach((c) => {
+    const b = $('.badges', c);
+    if (b) b.innerHTML = badgesFor(c.dataset.id);
+  });
+}
+
 function cellHTML(j) {
   const champ = j.id === championId();
   const boomed = j.explodedDay != null;
@@ -330,6 +351,7 @@ function cellHTML(j) {
     <div class="plank"></div>
     <div class="label">
       ${champ ? '<span class="crown">Botulism Baron</span>' : ''}
+      <span class="badges">${badgesFor(j.id)}</span>
       <b>${esc(j.recipe)}</b><span>${esc(j.player)}${mine.has(j.id) ? ' (you)' : ''}</span><em class="age"></em>
     </div>
   </div>`;
@@ -341,6 +363,7 @@ function paintCell(cell) {
 }
 
 function renderShelf() {
+  awardsCache = null;
   const all = [...jars.values()];
   const live = all.filter((j) => j.explodedDay == null).sort((a, b) => b.sealedDay - a.sealedDay);
   const popped = all.filter((j) => j.explodedDay != null).sort((a, b) => b.explodedDay - a.explodedDay);
@@ -391,6 +414,7 @@ function updatePressures() {
 function onBoom(j) {
   const prevChamp = championId();
   jars.set(j.id, j);
+  awardsCache = null;
   const newChamp = championId() === j.id;
   const cell = $(`#shelfGrid .cell[data-id="${j.id}"]`);
   if (view === 'shelf' && cell) {
@@ -412,6 +436,9 @@ function onBoom(j) {
       : `💥 ${who} “${j.recipe}” exploded after ${j.popDays.toFixed(1)} days`,
     newChamp ? 'gold' : '',
   );
+  refreshBadges();
+  const won = (awards().byJar.get(j.id) || []).filter((a) => a.id !== 'baron');
+  if (won.length && !newChamp) setTimeout(() => toast(`${won.map((a) => a.icon).join('')} “${j.recipe}” takes ${won.map((a) => a.name).join(' & ')}`), 1200);
   if (view === 'shelf' && newChamp && prevChamp) {
     // move the crown off the old champion without disturbing the explosion in progress
     const old = $(`#shelfGrid .cell[data-id="${prevChamp}"]`);
@@ -428,15 +455,27 @@ function onBoom(j) {
 
 function renderShame() {
   const boomed = leaderboard();
-  const maxCursed = Math.max(0, ...boomed.map((j) => j.cursed || 0));
+  const aw = awards();
+  $('#awards').innerHTML =
+    aw.list
+      .map(({ award: a, jar, stat }) =>
+        jar
+          ? `<li${mine.has(jar.id) ? ' class="me"' : ''}><span class="ic">${a.icon}</span><div><b>${esc(a.name)}</b>
+              <div class="who">“${esc(jar.recipe)}” by ${esc(jar.player)}</div><div class="meta">${esc(stat)}</div></div></li>`
+          : `<li class="open"><span class="ic">${a.icon}</span><div><b>${esc(a.name)}</b><div class="meta">Unclaimed: ${esc(a.how.toLowerCase())}</div></div></li>`,
+      )
+      .join('') +
+    (aw.serial
+      ? `<li><span class="ic">${SERIAL.icon}</span><div><b>${SERIAL.name}</b><div class="who">${esc(aw.serial.player)}</div><div class="meta">${aw.serial.n} jars on the shelf</div></div></li>`
+      : '');
   $('#shame').innerHTML = boomed.length
     ? boomed
         .map(
           (j, i) => `<li class="${i === 0 ? 'gold' : ''}${mine.has(j.id) ? ' me' : ''}">
         <span class="rk">#${i + 1}</span>
         <div>
-          <b>${esc(j.recipe)}</b> <small>by ${esc(j.player)}</small>
-          <div class="meta">Popped in ${j.popDays.toFixed(1)} days · cursed score ${j.cursed}${j.cursed === maxCursed && boomed.length > 1 ? ' · <strong>most cursed</strong>' : ''}</div>
+          <b>${esc(j.recipe)}</b> <small>by ${esc(j.player)}</small> <span class="badges">${badgesFor(j.id)}</span>
+          <div class="meta">Popped in ${j.popDays.toFixed(1)} days · cursed score ${j.cursed}</div>
           ${j.combos?.length ? `<div class="combos">${j.combos.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
         </div></li>`,
         )
