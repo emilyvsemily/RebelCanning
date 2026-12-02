@@ -4,6 +4,8 @@ import { BY_ID } from './ingredients.js';
 
 const units = (j, ids) => ids.reduce((t, id) => t + (j.counts?.[id] || 0), 0);
 const kinds = (j) => Object.keys(j.counts || {}).length;
+const total = (j) => Object.values(j.counts || {}).reduce((t, n) => t + n, 0);
+const share = (j, id) => (total(j) ? (j.counts?.[id] || 0) / total(j) : 0);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const ACID = ['vinegar', 'lemon', 'salt'];
 
@@ -33,6 +35,16 @@ export const AWARDS = [
   {
     id: 'mystery', icon: '❓', name: "Health Inspector's Nightmare", how: 'Most mystery meat',
     score: (j) => units(j, ['mystery']), min: 0.5, stat: (j) => `${+units(j, ['mystery']).toFixed(1)} mystery meats`,
+  },
+  {
+    id: 'shrimp', icon: '🦐', name: 'Shrimp Situation', how: 'Highest percentage of shrimp',
+    score: (j) => share(j, 'shrimp'), min: 0.2, stat: (j) => `${Math.round(share(j, 'shrimp') * 100)}% shrimp`,
+  },
+  {
+    id: 'burgers', icon: '🍔', name: 'Burgers for Winter', how: 'Most patties in a jar of nothing but burger patties',
+    qualify: (j) => kinds(j) === 1 && j.counts.beef > 0,
+    score: (j) => j.counts.beef, stat: (j) => `${+j.counts.beef.toFixed(1)} ${j.counts.beef === 1 ? 'patty' : 'patties'}, nothing else`,
+    need: 1,
   },
   {
     id: 'placebo', icon: '🥒', name: 'Placebo Pickler', how: 'Most vinegar, lemon & salt, and it blew anyway',
