@@ -4,8 +4,11 @@
     {
       "name": "rebel-canning",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["--watch", "server/index.js"],
-      "env": { "MS_PER_DAY": "10000" },
+      "runtimeArgs": [
+        "--env-file-if-exists=.env.local",
+        "--watch",
+        "server/index.js"
+      ],
       "port": 3000
     }
   ]

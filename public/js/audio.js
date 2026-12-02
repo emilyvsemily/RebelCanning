@@ -84,3 +84,10 @@ export function boom() {
   tone('sine', 90, 28, 0.9, 0.7);
   noise(0.3, 0.3, 'highpass', 4000, 2000, 0.05); // glass
 }
+// Contents rattling around in glass. power 0..1
+export function rattle(power = 0.5) {
+  if (!ok()) return;
+  noise(0.09, 0.12 + 0.25 * power, 'bandpass', 1800 + Math.random() * 1200, 700);
+  if (Math.random() < 0.6) tone('triangle', 2400 + Math.random() * 1600, 1400, 0.05, 0.05 * power, 0.03);
+  if (power > 0.5) tone('sine', 140, 60, 0.12, 0.2 * power, 0.02);
+}

@@ -1,6 +1,6 @@
 # Rebel Canning 🫙💥
 
-Stick unsafe things in jars. Put them on a shared shelf under heat lamps. First jar to explode wins.
+Stick unsafe things in jars. Put them on a shared shelf under heat lamps. Fastest jar to explode wins.
 
 ## Run it
 
@@ -25,11 +25,15 @@ Ship an update (it never touches the shelf):
 deploy/push.sh azureuser@20.114.58.3 -i ~/.ssh/rebel-canning
 ```
 
-Get the admin key:
+**Admin key:** the server stores only a salted scrypt hash (`ADMIN_KEY_HASH` in `/etc/rebel-canning.env`). The key itself lives only with you. To make a new one:
 
 ```bash
-ssh -i ~/.ssh/rebel-canning azureuser@20.114.58.3 'sudo grep ADMIN_KEY /etc/rebel-canning.env'
+npm run admin-key   # prints a new key (keep it) and the ADMIN_KEY_HASH=... line
 ```
+
+Put that line in `/etc/rebel-canning.env` on the server, replacing the old one, then restart. Plain-text `ADMIN_KEY` is no longer accepted; if it's the only thing set, admin stays locked.
+
+For local preview, put `ADMIN_KEY_HASH=...` in `.env.local` (git-ignored). With no hash set, admin is open, which is fine for local dev only.
 
 Change speed or other settings: edit `/etc/rebel-canning.env` on the server, then run `sudo systemctl restart rebel-canning`.
 
@@ -47,11 +51,11 @@ To deploy to a fresh Ubuntu box, run `deploy/push.sh user@host`. The first run c
 |---|---|---|
 | `MS_PER_DAY` | `60000` | Real milliseconds per shelf day |
 | `BASE_DAYS` | `10` | Overall slowness. Higher = jars last longer |
-| `ADMIN_KEY` | *(empty)* | Locks admin actions. Empty = anyone with `?admin` |
+| `ADMIN_KEY_HASH` | *(empty)* | scrypt hash of the admin key (`npm run admin-key`). Empty = admin open (local dev only) |
 | `PORT` | `3000` | |
 | `DATA_FILE` | `./data.json` | Where the shelf is saved |
 
-**Back office:** open `/admin`. It asks for `ADMIN_KEY` if one is set. From there you can:
+**Back office:** open `/admin`. It asks for the admin key if `ADMIN_KEY_HASH` is set. From there you can:
 - change seconds-per-day and base days
 - restart or re-roll every live jar's timer
 - reset the day counter

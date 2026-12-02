@@ -24,7 +24,7 @@ echo "==> Uploading"
 rsync -az --delete \
   -e "${SSH[*]}" \
   --exclude .git --exclude node_modules --exclude data.json --exclude 'data.json.tmp' \
-  --exclude .claude --exclude .DS_Store \
+  --exclude .claude --exclude .DS_Store --exclude '.env*' \
   ./ "$TARGET":/opt/rebel-canning/
 
 echo "==> Restarting"

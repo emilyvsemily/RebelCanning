@@ -43,19 +43,22 @@ DEPLOY_USER="${SUDO_USER:-root}"
 chown -R "$DEPLOY_USER":"$DEPLOY_USER" "$APP_DIR"
 
 if [[ ! -f "$ENV_FILE" ]]; then
-  KEY=$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20)
+  # Only a salted hash of the admin key is stored. The key itself is printed once, at the end.
+  KEY=$(head -c 18 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
+  HASH=$(KEY="$KEY" node -e 'const c=require("crypto");const s=c.randomBytes(16);process.stdout.write("scrypt:"+s.toString("base64")+":"+c.scryptSync(process.env.KEY,s,32).toString("base64"))')
   cat > "$ENV_FILE" <<EOF
 # Rebel Canning settings. Edit, then: sudo systemctl restart rebel-canning
 HOST=127.0.0.1
 PORT=3000
 DATA_FILE=$DATA_DIR/data.json
-ADMIN_KEY=$KEY
+# Hash of the admin key. For a new key run "npm run admin-key" locally and paste the hash line here.
+ADMIN_KEY_HASH=$HASH
 # MS_PER_DAY=60000
 # BASE_DAYS=10
 EOF
   chmod 640 "$ENV_FILE"
   chown root:rebel "$ENV_FILE"
-  echo "==> Generated an ADMIN_KEY (see $ENV_FILE)"
+  NEW_KEY="$KEY"
 fi
 
 echo "==> systemd service"
@@ -104,4 +107,9 @@ fi
 
 echo
 echo "Done. Game:  https://$DOMAIN"
-echo "      Admin: https://$DOMAIN/admin   (key: sudo grep ADMIN_KEY $ENV_FILE)"
+echo "      Admin: https://$DOMAIN/admin"
+if [[ -n "${NEW_KEY:-}" ]]; then
+  echo
+  echo "      ADMIN KEY: $NEW_KEY"
+  echo "      Save it now. The server keeps only a hash, so it can't be shown again."
+fi

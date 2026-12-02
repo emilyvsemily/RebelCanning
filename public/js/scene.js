@@ -2,11 +2,12 @@
 import { BY_ID, S, PARTICLES } from './ingredients.js';
 import { jarGeom, drawCounter, drawJarBack, drawJarFront, drawItems, drawLid, drawSprite } from './render.js';
 
-const { Engine, Bodies, Body, Composite, Events } = window.Matter;
+const { Engine, Bodies, Body, Composite, Events, Sleeping } = window.Matter;
 
 const H = 680;
 const T = 16; // wall thickness
 const MAX_BODIES = 800;
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const ease = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
 
 export class Scene {
@@ -27,6 +28,7 @@ export class Scene {
     this.lid = null;
     this.running = false;
     this.acc = 0;
+    this.jolt = { x: 0, y: 0 }; // visual shake offset, decays each frame
 
     Events.on(this.engine, 'collisionStart', (ev) => {
       for (const pair of ev.pairs) {
@@ -248,6 +250,30 @@ export class Scene {
     p.a = p.dir * a;
   }
 
+  // ---- shaking -----------------------------------------------------------------
+  // dx: which way the phone moved (-1 left .. 1 right). power: 0..1 how hard.
+  // Everything in (or on top of) the jar gets kicked. Hard shakes fling stuff out the mouth.
+  shake(dx, power) {
+    if (this.lid || !this.J) return 0;
+    const J = this.J;
+    const p = Math.max(0, Math.min(1, power));
+    let moved = 0;
+    for (const b of this.dynamicBodies()) {
+      // only things in the jar or just above it; the mess on the counter stays put
+      if (b.position.y > J.bottom + 4 || b.position.x < J.L - 40 || b.position.x > J.R + 40) continue;
+      Sleeping.set(b, false);
+      const up = (4 + Math.random() * 14) * p; // ~18 px/step clears the neck
+      const side = (dx * 9 + (Math.random() - 0.5) * 8) * p;
+      const v = b.velocity;
+      Body.setVelocity(b, { x: clamp(v.x + side, -24, 24), y: clamp(v.y - up, -26, 26) });
+      Body.setAngularVelocity(b, b.angularVelocity + (Math.random() - 0.5) * 0.5 * p);
+      moved++;
+    }
+    this.jolt.x += dx * 14 * p + (Math.random() - 0.5) * 6 * p;
+    this.jolt.y += (Math.random() - 0.5) * 10 * p - 6 * p;
+    return moved;
+  }
+
   // ---- simulation ----------------------------------------------------------
   step() {
     this.frame++;
@@ -259,6 +285,8 @@ export class Scene {
       for (const b of this.dynamicBodies()) if (b.position.y > H + 100) Composite.remove(this.world, b);
     }
     if (this.frame % 10 === 0) this.measure();
+    this.jolt.x *= 0.82;
+    this.jolt.y *= 0.82;
     if (this.lid) {
       this.lid.t += 1 / 60;
       const t = ease(this.lid.t / 0.55);
@@ -274,14 +302,31 @@ export class Scene {
     return x > J.L - 4 && x < J.R + 4;
   }
 
+  // What's actually in the jar. Things heaped above the mouth only count when the jar
+  // underneath is nearly full and holding them up; otherwise it's just junk balanced on the rim.
+  contents() {
+    const J = this.J;
+    const inside = [];
+    const above = [];
+    for (const b of this.dynamicBodies()) {
+      if (!this.inJar(b)) continue;
+      (b.position.y < J.mouthY ? above : inside).push(b);
+    }
+    if (!above.length) return inside;
+    const pileTop = Math.min(J.bottom, ...inside.map((b) => b.bounds.min.y));
+    const supported = pileTop < J.neckY + 30; // the pile reaches the neck
+    return supported ? inside.concat(above) : inside;
+  }
+
   measure() {
     const J = this.J;
     const tops = [];
     const counts = {};
     let units = 0;
     let spilled = 0;
+    const held = new Set(this.contents());
     for (const b of this.dynamicBodies()) {
-      if (!this.inJar(b)) {
+      if (!held.has(b)) {
         if (b.position.y > J.counterY - 80 && b.position.y < H) spilled++;
         continue;
       }
@@ -298,9 +343,7 @@ export class Scene {
 
   snapshot() {
     const cx = this.J.cx;
-    return this.dynamicBodies()
-      .filter((b) => this.inJar(b))
-      .map((b) => [b.rc.k, b.position.x - cx, b.position.y, b.angle]);
+    return this.contents().map((b) => [b.rc.k, b.position.x - cx, b.position.y, b.angle]);
   }
 
   clear() {
@@ -327,7 +370,7 @@ export class Scene {
     const s = this.scale * this.dpr;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.setTransform(s, 0, 0, s, this.jolt.x * s, this.jolt.y * s);
     drawCounter(ctx, this.W, H, J);
     drawJarBack(ctx, J);
     const items = [];

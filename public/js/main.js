@@ -1,3 +1,5 @@
+import { suggestName } from './names.js';
+import * as shaker from './shake.js';
 import { INGREDIENTS, BY_ID, CATS, colorOf } from './ingredients.js';
 import { SPRITES } from './sprites.js';
 import { loadSprites, renderThumb } from './render.js';
@@ -44,6 +46,7 @@ async function init() {
   bindUI();
   connect();
   adminSetup();
+  shakeSetup();
   showView(location.hash === '#shelf' ? 'shelf' : 'build');
   document.fonts?.ready.then(() => renderShelf());
 }
@@ -194,6 +197,12 @@ function bindUI() {
     ($('#player').value ? $('#recipe') : $('#player')).focus();
   };
   $('#sealCancel').onclick = () => $('#sealDlg').close();
+  $('#suggest').onclick = () => {
+    const r = $('#recipe');
+    r.value = suggestName(scene.tally.counts, r.value);
+    $('#sealErr').textContent = '';
+    sfx.plop();
+  };
   $('#sealForm').addEventListener('submit', (e) => {
     e.preventDefault();
     seal();
@@ -299,10 +308,17 @@ function jarColors(items) {
   return top;
 }
 
+// Leaderboard order: fastest explosion (fewest shelf days sealed) first.
+function leaderboard() {
+  return [...jars.values()].filter((j) => j.explodedDay != null).sort((a, b) => a.popDays - b.popDays || a.rank - b.rank);
+}
+const championId = () => leaderboard()[0]?.id;
+
 function cellHTML(j) {
+  const champ = j.id === championId();
   const boomed = j.explodedDay != null;
   const [c1, c2, c3] = jarColors(j.items);
-  return `<div class="cell${boomed ? ' boomed' : ''}${mine.has(j.id) ? ' mine' : ''}${j.rank === 1 ? ' winner' : ''}" data-id="${j.id}">
+  return `<div class="cell${boomed ? ' boomed' : ''}${mine.has(j.id) ? ' mine' : ''}${champ ? ' winner' : ''}" data-id="${j.id}">
     <div class="lamp"><div class="cord"></div><div class="hood"></div><div class="bulb"></div><div class="cone"></div></div>
     <div class="jar-wrap" style="--c1:${c1};--c2:${c2};--c3:${c3}">
       ${boomed ? '<div class="splat"></div>' : ''}
@@ -313,7 +329,7 @@ function cellHTML(j) {
     </div>
     <div class="plank"></div>
     <div class="label">
-      ${j.rank === 1 ? '<span class="crown">Botulism Baron</span>' : ''}
+      ${champ ? '<span class="crown">Botulism Baron</span>' : ''}
       <b>${esc(j.recipe)}</b><span>${esc(j.player)}${mine.has(j.id) ? ' (you)' : ''}</span><em class="age"></em>
     </div>
   </div>`;
@@ -325,7 +341,10 @@ function paintCell(cell) {
 }
 
 function renderShelf() {
-  const list = [...jars.values()].sort((a, b) => a.sealedDay - b.sealedDay);
+  const all = [...jars.values()];
+  const live = all.filter((j) => j.explodedDay == null).sort((a, b) => b.sealedDay - a.sealedDay);
+  const popped = all.filter((j) => j.explodedDay != null).sort((a, b) => b.explodedDay - a.explodedDay);
+  const list = [...live, ...popped];
   const grid = $('#shelfGrid');
   $('#shelfEmpty').hidden = list.length > 0;
   grid.innerHTML = list.map(cellHTML).join('');
@@ -370,7 +389,9 @@ function updatePressures() {
 }
 
 function onBoom(j) {
+  const prevChamp = championId();
   jars.set(j.id, j);
+  const newChamp = championId() === j.id;
   const cell = $(`#shelfGrid .cell[data-id="${j.id}"]`);
   if (view === 'shelf' && cell) {
     const r = $('.jar-wrap', cell).getBoundingClientRect();
@@ -385,19 +406,34 @@ function onBoom(j) {
   }
   sfx.boom();
   const who = mine.has(j.id) ? 'YOUR jar' : `${j.player}'s`;
-  toast(j.rank === 1 ? `💥 ${who} “${j.recipe}” blew first! Botulism Baron crowned.` : `💥 ${who} “${j.recipe}” exploded on day ${Math.floor(j.explodedDay) + 1}`, j.rank === 1 ? 'gold' : '');
-  if (view === 'shelf' && j.rank === 1) renderShelf();
+  toast(
+    newChamp
+      ? `💥 ${who} “${j.recipe}” popped in ${j.popDays.toFixed(1)} days, the fastest yet! Botulism Baron crowned.`
+      : `💥 ${who} “${j.recipe}” exploded after ${j.popDays.toFixed(1)} days`,
+    newChamp ? 'gold' : '',
+  );
+  if (view === 'shelf' && newChamp && prevChamp) {
+    // move the crown off the old champion without disturbing the explosion in progress
+    const old = $(`#shelfGrid .cell[data-id="${prevChamp}"]`);
+    if (old) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = cellHTML(jars.get(prevChamp));
+      const fresh = tmp.firstElementChild;
+      old.replaceWith(fresh);
+      paintCell(fresh);
+    }
+  }
   renderShame();
 }
 
 function renderShame() {
-  const boomed = [...jars.values()].filter((j) => j.explodedDay != null).sort((a, b) => a.rank - b.rank);
+  const boomed = leaderboard();
   const maxCursed = Math.max(0, ...boomed.map((j) => j.cursed || 0));
   $('#shame').innerHTML = boomed.length
     ? boomed
         .map(
-          (j) => `<li class="${j.rank === 1 ? 'gold' : ''}${mine.has(j.id) ? ' me' : ''}">
-        <span class="rk">#${j.rank}</span>
+          (j, i) => `<li class="${i === 0 ? 'gold' : ''}${mine.has(j.id) ? ' me' : ''}">
+        <span class="rk">#${i + 1}</span>
         <div>
           <b>${esc(j.recipe)}</b> <small>by ${esc(j.player)}</small>
           <div class="meta">Popped in ${j.popDays.toFixed(1)} days · cursed score ${j.cursed}${j.cursed === maxCursed && boomed.length > 1 ? ' · <strong>most cursed</strong>' : ''}</div>
@@ -408,6 +444,45 @@ function renderShame() {
     : '<li class="none">Nothing has blown yet. Give it a day or two.</li>';
   const cooking = jars.size - boomed.length;
   $('#cooking').textContent = cooking ? `${cooking} jar${cooking > 1 ? 's' : ''} still fermenting under the lamps` : '';
+}
+
+// ---- shake your phone to stir the jar (mobile only) ------------------------
+let lastRattle = 0;
+function onShake({ dx, power }) {
+  if (view !== 'build' || $('#sealDlg').open) return;
+  if (!scene.shake(dx, power)) return;
+  const now = performance.now();
+  if (now - lastRattle > 110) {
+    lastRattle = now;
+    sfx.rattle(power);
+    if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(Math.round(10 + 25 * power));
+  }
+}
+
+function shakeSetup() {
+  if (!shaker.supported) return;
+  const btn = $('#shakeBtn');
+  const ready = () => {
+    btn.textContent = '📳 Shake your phone to stir it up';
+    btn.classList.add('on');
+    btn.disabled = true;
+    setTimeout(() => btn.classList.add('gone'), 4000);
+  };
+  btn.hidden = false;
+  if (!shaker.needsPermission) {
+    // Android: no prompt needed
+    shaker.enable(onShake).then((r) => r === 'on' && ready());
+    return;
+  }
+  btn.onclick = async () => {
+    sfx.unlock();
+    const r = await shaker.enable(onShake);
+    if (r === 'on') ready();
+    else {
+      btn.textContent = '📳 Motion access was blocked';
+      setTimeout(() => (btn.hidden = true), 4000);
+    }
+  };
 }
 
 // ---- misc ------------------------------------------------------------------

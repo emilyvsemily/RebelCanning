@@ -34,6 +34,7 @@
           </div>
         </aside>
         <p class="hint" id="hint">Drag ingredients into the jar (or tap to drop)</p>
+        <button class="shake-btn" id="shakeBtn" type="button" hidden>📳 Tap to shake your jar</button>
       </div>
       <div class="carousel">
         <div class="chips" id="chips"></div>
@@ -59,7 +60,7 @@
       </div>
       <aside class="shame">
         <h2>Hall of Shame</h2>
-        <p class="sub">First jar to blow wins.</p>
+        <p class="sub">Fastest explosion wins.</p>
         <ol id="shame"></ol>
         <p id="cooking" class="cooking"></p>
       </aside>
@@ -70,7 +71,11 @@
     <form id="sealForm" method="dialog">
       <h2>Seal the jar</h2>
       <label>Your name<input id="player" maxlength="20" autocomplete="nickname" placeholder="Aunt Linda" /></label>
-      <label>Recipe name<input id="recipe" maxlength="40" placeholder="Grandma's Sunday Sludge" /></label>
+      <label for="recipe">Recipe name</label>
+      <div class="recipe-row">
+        <input id="recipe" maxlength="40" placeholder="Grandma's Sunday Sludge" />
+        <button type="button" id="suggest" class="btn btn-ghost suggest" title="Suggest a name">🎲 Suggest</button>
+      </div>
       <p id="sealErr" class="err" role="alert"></p>
       <div class="actions">
         <button type="button" id="sealCancel" class="btn btn-ghost">Keep packing</button>

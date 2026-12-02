@@ -3,7 +3,7 @@ import { readFile, writeFile, rename } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { GERMS, COMBOS } from './germs.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -11,7 +11,24 @@ const PUBLIC = path.join(ROOT, '..', 'public');
 const DATA_FILE = process.env.DATA_FILE || path.join(ROOT, '..', 'data.json');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || undefined; // e.g. 127.0.0.1 behind a reverse proxy
-const ADMIN_KEY = process.env.ADMIN_KEY || '';
+// Admin auth: the server stores only a salted scrypt hash of the key (ADMIN_KEY_HASH).
+// Make one with: npm run admin-key
+let ADMIN_KEY_HASH = parseKeyHash(process.env.ADMIN_KEY_HASH || '');
+if (process.env.ADMIN_KEY) {
+  console.warn('WARNING: plain-text ADMIN_KEY is no longer supported and is ignored. Store ADMIN_KEY_HASH instead (npm run admin-key).');
+  // Fail closed: never let a leftover plain key turn into "no key, admin open".
+  if (!ADMIN_KEY_HASH) ADMIN_KEY_HASH = { invalid: true };
+}
+
+function parseKeyHash(v) {
+  if (!v) return null;
+  const [algo, salt, hash] = v.split(':');
+  if (algo !== 'scrypt' || !salt || !hash) {
+    console.error('ADMIN_KEY_HASH is malformed. Expected scrypt:<salt>:<hash>. Admin actions are disabled.');
+    return { invalid: true };
+  }
+  return { salt: Buffer.from(salt, 'base64'), hash: Buffer.from(hash, 'base64') };
+}
 
 // ---- Tuning ---------------------------------------------------------------
 const config = {
@@ -130,7 +147,7 @@ function adminView() {
     clock: state.clock,
     msPerDay: config.msPerDay,
     baseDays: config.baseDays,
-    keyRequired: !!ADMIN_KEY,
+    keyRequired: !!ADMIN_KEY_HASH,
     germs: Object.fromEntries(Object.keys(GERMS).map((id) => [id, germOf(id)])),
     defaults: GERMS,
     combos: COMBOS,
@@ -250,8 +267,16 @@ function validateJar(body) {
   return { player, recipe, counts, items, fill };
 }
 
+let verifiedKey = null; // sha256 of the last key that checked out, so polling doesn't re-run scrypt
 function isAdmin(key) {
-  return !ADMIN_KEY || key === ADMIN_KEY;
+  if (!ADMIN_KEY_HASH) return true; // no key configured: open (local dev only)
+  if (ADMIN_KEY_HASH.invalid || typeof key !== 'string' || !key || key.length > 200) return false;
+  const fp = createHash('sha256').update(key).digest();
+  if (verifiedKey && timingSafeEqual(fp, verifiedKey)) return true;
+  const got = scryptSync(key, ADMIN_KEY_HASH.salt, ADMIN_KEY_HASH.hash.length);
+  if (!timingSafeEqual(got, ADMIN_KEY_HASH.hash)) return false;
+  verifiedKey = fp;
+  return true;
 }
 
 async function serveStatic(req, res, url) {
@@ -321,7 +346,10 @@ const server = http.createServer(async (req, res) => {
 
     if (url.pathname === '/api/admin' && req.method === 'POST') {
       const body = await readBody(req);
-      if (!isAdmin(body.key)) return json(res, 403, { error: 'Nope.' });
+      if (!isAdmin(body.key)) {
+        await new Promise((r) => setTimeout(r, 400)); // slow down guessing
+        return json(res, 403, { error: 'Nope.' });
+      }
       const live = state.jars.filter((j) => !isBoomed(j));
       switch (body.action) {
         case 'get':
