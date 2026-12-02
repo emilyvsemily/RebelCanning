@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rebel Canning Back Office</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #17110d; --ink: #f7ecd9; --muted: #bba78e; --panel: #241912; --panel-2: #33241a;
+      --line: #4a3627; --accent: #ff8a2a; --accent-ink: #2a1405; --danger: #ff6a52; --goo: #a8c43a;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 Rubik, system-ui, sans-serif; }
+    button, input { font: inherit; color: inherit; }
+    [hidden] { display: none !important; }
+    header {
+      position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      padding: 12px 20px; background: #0f0a07; border-bottom: 2px solid var(--line);
+    }
+    h1 { font: 22px Bungee, sans-serif; color: var(--accent); margin: 0; text-shadow: 2px 2px 0 #000; }
+    h1 small { font: 500 13px Rubik, sans-serif; color: var(--muted); text-shadow: none; margin-left: 6px; }
+    .day { font: 18px Bungee, sans-serif; margin-left: auto; }
+    .day span { font: 13px Rubik, sans-serif; color: var(--muted); margin-left: 6px; }
+    header a { color: var(--muted); }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; grid-template-columns: 1fr 1fr; }
+    section { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+    section.wide { grid-column: 1 / -1; }
+    h2 { font: 16px Bungee, sans-serif; margin: 0 0 4px; }
+    .sub { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .row label { min-width: 130px; color: var(--muted); font-size: 14px; }
+    input[type=number], input[type=password], input[type=text] {
+      background: var(--bg); border: 2px solid var(--line); border-radius: 8px; padding: 6px 8px; width: 90px;
+    }
+    input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button {
+      background: var(--panel-2); border: 2px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-weight: 500;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    button.danger { border-color: #6a2a20; color: var(--danger); }
+    button.danger:hover { border-color: var(--danger); }
+    button:disabled { opacity: .45; cursor: default; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .actions button { border-radius: 10px; text-align: left; padding: 8px 12px; }
+    .actions button small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+    .actions button.danger small { color: #c98a7e; }
+    .hint { font-size: 12px; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px; }
+    td { padding: 6px; border-top: 1px solid var(--line); vertical-align: middle; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; min-width: 70px; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--goo), var(--accent), var(--danger)); }
+    .popped td { color: var(--muted); }
+    .jars-wrap { max-height: 340px; overflow: auto; }
+    .empty { color: var(--muted); font-style: italic; padding: 8px 0; }
+
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .chips button { padding: 4px 12px; font-size: 14px; }
+    .chips button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .germs { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
+    .germ {
+      display: grid; grid-template-columns: 54px 1fr auto; grid-template-rows: auto auto; gap: 2px 10px; align-items: center;
+      background: var(--panel-2); border: 2px solid transparent; border-radius: 12px; padding: 8px 10px;
+    }
+    .germ.changed { border-color: var(--accent); }
+    .germ img { grid-row: 1 / 3; width: 54px; height: 44px; object-fit: contain; }
+    .germ .name { font-weight: 700; }
+    .germ .name em { font-style: normal; font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+    .germ .val { grid-row: 1 / 3; grid-column: 3; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+    .germ .val input { width: 64px; text-align: right; }
+    .germ .val button { padding: 0 8px; font-size: 11px; border-width: 1px; }
+    .germ input[type=range] { width: 100%; accent-color: var(--accent); }
+    .germ .est { grid-column: 2; font-size: 12px; color: var(--muted); }
+    .germ .est b { color: var(--ink); font-weight: 500; }
+    .germ .est .combo { color: var(--goo); }
+    .savebar { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+    .savebar .hint { margin-right: auto; }
+
+    #toast {
+      position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #f7ecd9; color: #2a1405;
+      padding: 8px 16px; border-radius: 999px; font-weight: 500; box-shadow: 0 6px 20px rgba(0,0,0,.5); z-index: 10;
+    }
+    #toast.err { background: var(--danger); color: #fff; }
+    #lock { max-width: 420px; margin: 60px auto; text-align: center; }
+    @media (max-width: 760px) {
+      main { grid-template-columns: 1fr; padding: 16px; }
+      .actions { grid-template-columns: 1fr; }
+      .germs { grid-template-columns: 1fr; }
+      header { padding: 10px 16px; }
+      .day { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Rebel Canning <small>back office</small></h1>
+    <div class="day" id="day">Day –</div>
+    <a href="/">Back to the game</a>
+  </header>
+
+  <section id="lock" hidden>
+    <h2>Admin key</h2>
+    <p class="sub">This server has an <code>ADMIN_KEY</code> set.</p>
+    <form id="lockForm" class="row" style="justify-content:center">
+      <input type="password" id="keyInput" autocomplete="off" style="width:200px" aria-label="Admin key" />
+      <button class="primary">Unlock</button>
+    </form>
+  </section>
+
+  <main id="main" hidden>
+    <section>
+      <h2>Clock</h2>
+      <p class="sub">How fast shelf time runs and how long jars last overall.</p>
+      <div class="row">
+        <label for="secs">Seconds per day</label>
+        <input type="number" id="secs" min="1" max="3600" step="1" />
+        <button id="setSecs">Set</button>
+      </div>
+      <div class="row">
+        <label for="base">Base days</label>
+        <input type="number" id="base" min="0.5" max="200" step="0.5" />
+        <button id="setBase">Set</button>
+        <span class="hint">Higher = every jar lasts longer</span>
+      </div>
+      <h2 style="margin-top:18px">Timers</h2>
+      <div class="actions">
+        <button data-act="restartTimers">Restart timers<small>Live jars start their countdown over</small></button>
+        <button data-act="rerollTimers">Re-roll timers<small>Recalculate live jars with current germs</small></button>
+        <button data-act="resetClock">Reset day counter<small>Back to day 1, jars keep progress</small></button>
+        <button data-act="popRandom">Pop one<small>A random live jar explodes now</small></button>
+        <button data-act="popAll" class="danger">Pop all<small>Every live jar explodes</small></button>
+        <button data-act="reset" class="danger">Clear shelf<small>Delete every jar and the leaderboard</small></button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Live jars <span class="hint" id="jarCount"></span></h2>
+      <p class="sub">Secret fuse times. Players never see these.</p>
+      <div class="jars-wrap">
+        <table>
+          <thead><tr><th>Recipe</th><th>Fuse</th><th>Pops in</th><th></th></tr></thead>
+          <tbody id="jars"></tbody>
+        </table>
+        <div class="empty" id="noJars" hidden>Nothing on the shelf.</div>
+      </div>
+    </section>
+
+    <section class="wide">
+      <h2>Germ ratings</h2>
+      <p class="sub">How fast each ingredient spoils a jar. Negative numbers slow a jar down. Changes apply to newly sealed jars; use <b>Re-roll timers</b> to apply them to jars already on the shelf.</p>
+      <div class="chips" id="cats" role="group" aria-label="Category"></div>
+      <div class="germs" id="germs"></div>
+      <div class="savebar">
+        <span class="hint" id="dirtyNote">No unsaved changes.</span>
+        <button id="revert">Discard edits</button>
+        <button id="defaults" class="danger">Reset all to defaults</button>
+        <button id="save" class="primary">Save germs</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" hidden></div>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

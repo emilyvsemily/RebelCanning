@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "rebel-canning",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--watch", "server/index.js"],
+      "env": { "MS_PER_DAY": "10000" },
+      "port": 3000
+    }
+  ]
+}
