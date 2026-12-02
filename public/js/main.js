@@ -37,7 +37,7 @@ const mine = new Set(JSON.parse(store.get('rc.mine') || '[]'));
 // ---------------------------------------------------------------------------
 async function init() {
   try {
-    CFG = await fetch('/api/config').then((r) => r.json());
+    CFG = await fetch('api/config').then((r) => r.json());
   } catch {}
   await loadSprites();
   scene = new Scene($('#stage'), { onFill: updateFill, onEvent: onSceneEvent });
@@ -228,7 +228,7 @@ async function seal() {
   setTimeout(() => (pendingSeal = null), 5000);
   let res, data;
   try {
-    res = await fetch('/api/jars', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    res = await fetch('api/jars', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     data = await res.json();
   } catch {
     data = { error: "Couldn't reach the shelf. Is the server running?" };
@@ -270,7 +270,7 @@ function showView(v) {
 
 // ---- live shelf ------------------------------------------------------------
 function connect() {
-  const es = new EventSource('/api/events');
+  const es = new EventSource('api/events');
   es.addEventListener('state', (e) => {
     const d = JSON.parse(e.data);
     clock = d.clock;
@@ -505,7 +505,7 @@ function adminSetup() {
     const act = e.target.dataset?.act;
     if (!act) return;
     if (act === 'reset' && !confirm('Wipe every jar off the shelf?')) return;
-    const res = await fetch('/api/admin', {
+    const res = await fetch('api/admin', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ key, action: act, msPerDay: Number($('#admSpeed').value) * 1000 }),

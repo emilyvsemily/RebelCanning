@@ -15,7 +15,7 @@ Everyone on the same server shares one shelf. For a party, run it on a machine y
 
 ## Hosting
 
-Live at **https://20-114-58-3.sslip.io**. It runs on an Azure VM: resource group `rebel-canning`, West US 2, Ubuntu 24.04, Standard_B1s.
+Live at **https://metaverse.fail/cans/** (also https://20-114-58-3.sslip.io until DNS settles). Routing for all the names is in `deploy/Caddyfile`. It runs on an Azure VM: resource group `rebel-canning`, West US 2, Ubuntu 24.04, Standard_B1s.
 
 The game is served by systemd behind Caddy, which handles HTTPS. The shelf is stored in `/var/lib/rebel-canning/data.json`, and settings are in `/etc/rebel-canning.env`.
 

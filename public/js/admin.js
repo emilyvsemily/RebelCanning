@@ -11,7 +11,7 @@ let cat = 'veg';
 let clockAt = 0; // local time when view.clock was read, to keep the day counter smooth
 
 async function api(action, extra = {}) {
-  const r = await fetch('/api/admin', {
+  const r = await fetch('api/admin', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ key, action, ...extra }),

@@ -28,4 +28,4 @@ rsync -az --delete \
   ./ "$TARGET":/opt/rebel-canning/
 
 echo "==> Restarting"
-"${SSH[@]}" "$TARGET" 'sudo systemctl restart rebel-canning && for i in $(seq 15); do curl -fsS http://127.0.0.1:3000/healthz >/dev/null 2>&1 && break; sleep 1; done && curl -fsS http://127.0.0.1:3000/healthz >/dev/null && echo "Healthy." && grep -o "^[^ {]*" /etc/caddy/Caddyfile | head -1 | sed "s|^|Live at https://|"'
+"${SSH[@]}" "$TARGET" 'sudo systemctl restart rebel-canning && for i in $(seq 15); do curl -fsS http://127.0.0.1:3000/healthz >/dev/null 2>&1 && break; sleep 1; done && curl -fsS http://127.0.0.1:3000/healthz >/dev/null && echo "Healthy." && grep -m1 -E "^[a-z0-9].*[{]" /etc/caddy/Caddyfile | cut -d" " -f1 | tr -d "," | sed "s|^|Live at https://|; s|metaverse.fail$|metaverse.fail/cans/|"'

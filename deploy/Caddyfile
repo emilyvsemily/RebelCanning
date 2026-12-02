@@ -1,0 +1,39 @@
+# Caddy config on the Azure VM (/etc/caddy/Caddyfile). Caddy gets HTTPS certificates automatically
+# for every name here once its DNS points at the VM.
+# Apply: scp to the box, then  sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+
+(game) {
+	reverse_proxy 127.0.0.1:3000 {
+		flush_interval -1 # stream Server-Sent Events immediately
+	}
+}
+
+# Main address: https://metaverse.fail/cans/
+metaverse.fail {
+	encode gzip
+	redir / /cans/ 302 # nothing else lives on the bare domain yet
+	redir /cans /cans/ 308 # the game uses relative URLs, so it needs the trailing slash
+	handle_path /cans/* {
+		import game
+	}
+	handle {
+		respond "Not found" 404
+	}
+}
+
+# Old and alternate names all land on the game.
+www.metaverse.fail, cans.metaverse.fail {
+	redir https://metaverse.fail/cans{uri} 308
+}
+
+# Raw-IP name. Serves the game at / (old links) and at /cans/ (for testing before DNS moves).
+20-114-58-3.sslip.io {
+	encode gzip
+	redir /cans /cans/ 308
+	handle_path /cans/* {
+		import game
+	}
+	handle {
+		import game
+	}
+}
