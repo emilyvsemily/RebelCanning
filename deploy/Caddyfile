@@ -22,8 +22,12 @@ metaverse.fail {
 	}
 }
 
-# Old and alternate names all land on the game.
-www.metaverse.fail, cans.metaverse.fail {
+www.metaverse.fail {
+	redir https://metaverse.fail{uri} 308
+}
+
+# Old game address.
+cans.metaverse.fail {
 	redir https://metaverse.fail/cans{uri} 308
 }
 
