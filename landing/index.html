@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>metaverse.fail</title>
+  <meta name="description" content="metaverse.fail">
+  <meta name="theme-color" content="#05070f">
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: radial-gradient(ellipse at center, #0b1430 0%, #05070f 70%);
+      background-color: #05070f;
+      display: grid; place-items: center; overflow: hidden;
+    }
+    #anim { width: min(92vw, 1100px); aspect-ratio: 1374 / 852; }
+    #anim svg { display: block; }
+  </style>
+</head>
+<body>
+  <div id="anim" role="img" aria-label="metaverse.fail"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+  <script>
+    lottie.loadAnimation({
+      container: document.getElementById('anim'),
+      renderer: 'svg', loop: true, autoplay: true,
+      path: 'metaverse.fail.json',
+    });
+  </script>
+</body>
+</html>

@@ -8,16 +8,17 @@
 	}
 }
 
-# Main address: https://metaverse.fail/cans/
+# Main address: https://metaverse.fail/ (landing page) and https://metaverse.fail/cans/ (the game)
 metaverse.fail {
 	encode gzip
-	redir / /cans/ 302 # nothing else lives on the bare domain yet
 	redir /cans /cans/ 308 # the game uses relative URLs, so it needs the trailing slash
 	handle_path /cans/* {
 		import game
 	}
+	# Landing page (the Lottie wordmark) from the repo's landing/ folder; unknown paths 404.
 	handle {
-		respond "Not found" 404
+		root * /opt/rebel-canning/landing
+		file_server
 	}
 }
 

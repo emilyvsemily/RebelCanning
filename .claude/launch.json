@@ -10,6 +10,18 @@
         "server/index.js"
       ],
       "port": 3000
+    },
+    {
+      "name": "landing",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8080",
+        "--directory",
+        "landing"
+      ],
+      "port": 8080
     }
   ]
 }
