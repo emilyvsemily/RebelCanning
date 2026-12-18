@@ -12,6 +12,9 @@
 metaverse.fail {
 	encode gzip
 	redir /cans /cans/ 308 # the game uses relative URLs, so it needs the trailing slash
+	# Short links. 302 so the target can change later without browsers caching it.
+	@santa path /santa /santa/
+	redir @santa https://play.unity.com/en/games/b24d655e-0b37-4acb-9aef-179ad2d6bb3d/santacon 302
 	handle_path /cans/* {
 		import game
 	}
