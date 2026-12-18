@@ -88,6 +88,10 @@ systemctl daemon-reload
 systemctl enable rebel-canning >/dev/null
 
 echo "==> Caddy (HTTPS reverse proxy)"
+# Don't clobber a box whose routing is managed elsewhere (e.g. the metaverse.fail repo).
+if [[ -f /etc/caddy/Caddyfile ]] && ! grep -q "^:80" /etc/caddy/Caddyfile; then
+  echo "    /etc/caddy/Caddyfile is already customized; leaving it alone. Route your domain to 127.0.0.1:3000."
+else
 cat > /etc/caddy/Caddyfile <<EOF
 $DOMAIN {
 	encode gzip
@@ -97,6 +101,7 @@ $DOMAIN {
 }
 EOF
 systemctl reload caddy || systemctl restart caddy
+fi
 
 if [[ -f "$APP_DIR/server/index.js" ]]; then
   systemctl restart rebel-canning
